@@ -57,6 +57,7 @@ pip install httpx asyncio python-json-logger
     * **Forever Free Tier:** Leave `API_KEY = None`. Use the default `BASE_URL`: `"https://api-noaa-free-pnu3qtlxoa-uk.a.run.app"`.
     * **Pro Tier:** Enable the `BASE_URL` of "https://weatherforensics.dev/api/pro" and set `API_KEY` to your 39-character key.
     * **Enterprise Tier:** Update `BASE_URL` to your custom gateway URL and set `API_KEY` to your 39-character key.
+3. A Pro or Enterprise customer edits two lines of `rest_api_noaa_client.py`: the line that starts `BASE_URL =` and the line that starts `API_KEY =`. The script reads no environment variable, and it does not print the key.
 
 ### Usage
 Execute the client script from your terminal:

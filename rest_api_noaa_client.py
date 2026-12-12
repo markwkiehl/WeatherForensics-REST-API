@@ -6,11 +6,12 @@
 
 # Define the script version in terms of Semantic Versioning (SemVer)
 # when Git or other versioning systems are not employed.
-__version__ = "0.0.3"
+__version__ = "0.0.4"
 # v0.0.0    Release 2 February 2026 (rest_api_client.py)
 # v0.0.1    Importing content from mcp_fastapi_noaa_client.py v0.2.2
 # v0.0.2    Implement Google API Gateway
 # v0.0.3    Implement asynchronous retry logic in get_server_status() to address Cloud Run cold start delays. 
+# v0.0.4    Do not print or log the API key.
 
 
 """
@@ -63,10 +64,18 @@ from datetime import datetime
 
 # Install with: pip install python-json-logger
 import logging
+import re
 
 # Use a named logger
 logger = logging.getLogger(Path(__file__).stem)
 logger.setLevel(logging.INFO)
+
+class HideKeyFormatter(logging.Formatter):
+    """Replaces the API key in each log line, also in an error text and in a traceback."""
+    def format(self, record):
+        text = re.sub(r"([?&]key=)[^&\s'\"]+", r"\1<hidden>", super().format(record))
+        key = globals().get("API_KEY")    # Not yet set when the first line is logged
+        return text.replace(key, "<hidden>") if key else text
 
 # Setup a standard Text Handler (Not JSON)
 # This is what gcloud CLI "pretty prints" best.
@@ -76,7 +85,7 @@ if not logger.handlers:
     
     # Use a clean, classic format: [LEVEL] Message
     # This format is highly readable in both the CLI and the Console.
-    formatter = logging.Formatter('[%(levelname)s] %(message)s')
+    formatter = HideKeyFormatter('[%(levelname)s] %(message)s')
     logHandler.setFormatter(formatter)
     
     logger.addHandler(logHandler)
