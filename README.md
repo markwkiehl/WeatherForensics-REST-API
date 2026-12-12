@@ -54,15 +54,70 @@ pip install httpx asyncio python-json-logger
 ### Setup
 1. Clone this repository and open `rest_api_noaa_client.py`.
 2. Configure the `BASE_URL` and `API_KEY` constants at the top of the script based on your service tier.
-    * **Forever Free Tier:** Leave `API_KEY = None`. Use the default `BASE_URL`: `"https://api-noaa-free-pnu3qtlxoa-uk.a.run.app"`.
+    * **Forever Free Tier:** Leave `API_KEY = None`. Use the default `BASE_URL`: `"https://weatherforensics.dev/api/free"`.
     * **Pro Tier:** Enable the `BASE_URL` of "https://weatherforensics.dev/api/pro" and set `API_KEY` to your 39-character key.
     * **Enterprise Tier:** Update `BASE_URL` to your custom gateway URL and set `API_KEY` to your 39-character key.
-3. A Pro or Enterprise customer edits two lines of `rest_api_noaa_client.py`: the line that starts `BASE_URL =` and the line that starts `API_KEY =`. The script reads no environment variable, and it does not print the key.
+3. A Pro or Enterprise customer edits two lines of `rest_api_noaa_client.py`: the line that starts `BASE_URL =` and the line that starts `API_KEY =`. The script reads no environment variable, and it does not print the key. The edited file holds your key as plain text. Do not share it, and do not commit it to Git.
 
 ### Usage
 Execute the client script from your terminal:
 ```bash
 python rest_api_noaa_client.py
+```
+
+### Connection Notes: Redirects
+
+The weatherforensics.dev API addresses answer with a redirect (HTTP 308) to the current server. Your program must follow redirects. Tested December 12, 2026:
+
+- **cURL:** add `--location` (or `-L`).
+- **Python httpx:** set `follow_redirects=True`. The sample script does this.
+- **Python requests** and **Node.js fetch** follow the redirect by default.
+- **Windows PowerShell 5.1:** `Invoke-RestMethod` does not follow this redirect. Use `curl.exe --location`.
+
+---
+
+## 🤖 Use the REST API from an AI Agent
+
+Copy this text into your AI agent, then say what you want to build. Do not paste your API key with it.
+
+```text
+WeatherForensics REST API: historical weather and severe weather impact (NOAA data)
+for one location and one local date and time.
+
+Base address by tier:
+- Free (no key):  https://weatherforensics.dev/api/free
+- Pro:            https://weatherforensics.dev/api/pro
+- Enterprise:     the gateway address of your subscription
+
+Every endpoint uses POST. Put the path after the base address:
+- /api/noaa_ncei_monthly_weather
+- /api/noaa_ncei_daily_weather
+- /api/noaa_ncei_hourly_weather
+- /api/noaa_nhc_tropical_cyclone/impact_to_location
+- /api/noaa_swdi_nx3tvs_tornado_impact_to_location
+- /api/noaa_swdi_supercell_storm_nx3mda_impact_to_location
+- /api/noaa_swdi_nx3hail_impact_to_location
+- /api/noaa_swdi_nx3structure_impact_to_location
+
+JSON body (Content-Type: application/json), the same for every path:
+{"latitude": 40.4407, "longitude": -76.12267, "local_datetime_iso": "2025-07-10T00:00:00"}
+
+The answer is JSON with the fields "weather_summary" and "message". Both are text.
+
+Key (Pro and Enterprise): send it as the query parameter "key" (base + path + ?key=...).
+The free tier needs no key. Free limits: 10 requests per minute, 500 per day, 1 at a time.
+The first request can time out while the server starts. Then try it again.
+
+Redirect: the weatherforensics.dev addresses answer with HTTP 308. Follow the redirect and
+send the same POST body again (httpx: follow_redirects=True, curl: --location).
+
+API description (OpenAPI): https://weatherforensics.dev/api/free/openapi.json
+
+When you write code:
+- Read the key from an environment variable, for example WeatherForensics_API_KEY.
+- Never write the key into the code. Never print or log it, also not inside an address
+  in an error message.
+- The sample script rest_api_noaa_client.py does not read that variable.
 ```
 
 ---
