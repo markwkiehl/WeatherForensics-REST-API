@@ -103,9 +103,16 @@ JSON body (Content-Type: application/json), the same for every path:
 {"latitude": 40.4407, "longitude": -76.12267, "local_datetime_iso": "2025-07-10T00:00:00"}
 
 The answer is JSON with the fields "weather_summary" and "message". Both are text.
+"weather_summary" usually holds JSON as text: decode it a second time.
+
+Coverage: station weather is worldwide. Tropical cyclones: 2004 to 2025.
+Tornado, supercell, hail and storm structure: United States only.
+A date needs a year, month and day (monthly: year and month).
+Bad input gets HTTP 400 with the reason.
 
 Key (Pro and Enterprise): send it as the query parameter "key" (base + path + ?key=...).
-The free tier needs no key. Free limits: 10 requests per minute, 500 per day, 1 at a time.
+The free tier needs no key. Free limits: 10 requests per minute, 500 per day, 1 at a time. Over a limit: HTTP 429.
+Each running copy of the server counts on its own, and its count starts again when it restarts.
 The first request can time out while the server starts. Then try it again.
 
 Redirect: the weatherforensics.dev addresses answer with HTTP 308. Follow the redirect and
