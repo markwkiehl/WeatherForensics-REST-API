@@ -17,7 +17,7 @@ See also the WeatherForensics website at [WeatherForensics.dev](https://weatherf
 * **Developer-Ready Formats:** Responses from all endpoints are delivered as clean JavaScript Object Notation (JSON) data structures, optimized for immediate human and Artificial Intelligence (AI) agent consumption.
 * **Transparent Data Provenance:** Every JSON payload explicitly identifies the data content category and its authoritative source dataset.
 * **Intelligent Dataset Routing:** The API automatically selects the most appropriate dataset—either the legacy National Oceanic and Atmospheric Administration (NOAA) National Centers for Environmental Information (NCEI) Integrated Surface Database (ISD) hourly dataset or the modern Global Historical Climatology Network hourly (GHCNh) dataset—based on your requested target year.
-* **Precision Spatial Querying:** For standard and severe weather requests, the engine automatically identifies the closest active station to your target coordinates that contains the most robust dataset.
+* **Precision Spatial Querying:** For standard weather requests, the engine picks an active station near your target coordinates that has data for the date. For daily weather it prefers a station whose day runs from midnight to midnight (usually an airport), up to 30 miles away. When the reported station's day ends at another time, `station_metadata.day_note` says so.
 * **Advanced Cyclone Impact Analysis:** For tropical cyclone tracking, the API calculates the minimum distance between the storm centroid and your target, evaluating the maximum wind experienced utilizing standard 34, 50, and 64-knot wind radii models.
 * **Cross-Platform Compatibility:** Fully supported across Linux, macOS, and Windows environments.
 
@@ -135,11 +135,11 @@ WeatherForensics is deployed on Google Cloud Run and offers predictable pricing 
 
 | Tier | Price | Rate Limits & Quotas | Infrastructure |
 | :--- | :--- | :--- | :--- |
-| **Forever Free** | $0/mo | 10-15 Requests Per Minute (RPM), 500 Req/Day, 1 Concurrent | Shared Community Resource |
-| **Pro** | $29/mo | 60 RPM, 10,000 Req/Day, 5 Concurrent | Dedicated Endpoints, Zero Cold Starts |
-| **Enterprise** | $279/mo | 500+ RPM, Unlimited Concurrency | Dedicated Instance, Custom Bulk Payloads |
+| **Forever Free** | $0/mo | 10 Requests Per Minute (RPM), 500 Req/Day, at once: 3 (MCP), 1 (REST) | Shared Community Resource |
+| **Pro** | $29/mo | 60 RPM, no daily limit | Dedicated Endpoints |
+| **Enterprise** | $279/mo | Higher limits, agreed with you | Built to order |
 
-*Note: Free tier users do not need an API key. Excessive volume on the free tier may result in Internet Protocol (IP) throttling or severe latency. Exceeding your tier's rate limits will return a Hypertext Transfer Protocol (HTTP) `429 Too Many Requests` status code.*
+*Note: Free tier users do not need an API key. Excessive volume on the free tier may result in Internet Protocol (IP) throttling or severe latency. Over a limit, the MCP server answers with an error sentence that begins "Rate Limit Exceeded"; the REST API answers with HTTP status `429`.*
 
 ---
 
@@ -502,11 +502,11 @@ Target: 41.3110, -94.4650 on 21 May 2024
 When integrating the API, you may encounter the following standard HTTP status codes:
 
 - **`200 OK`**: The request was successful and the JavaScript Object Notation (JSON) payload is returned.
-- **`400 Bad Request`**: The request payload is malformed, missing required fields (`latitude`, `longitude`, `local_datetime_iso`), or contains invalid coordinates/dates.
-- **`401 Unauthorized`**: An invalid or missing API Key was provided for a Pro/Enterprise tier endpoint.
-- **`429 Too Many Requests`**: You have exceeded the rate limits for your specific subscription tier. Back off and retry later.
+- **`400 Bad Request`**: A field is missing or wrong (`latitude`, `longitude`, `local_datetime_iso`). The `detail` field says which. The Pro gateway also answers 400 for a key that is not valid.
+- **`401 Unauthorized`**: No API key was sent to a Pro or Enterprise address.
+- **`429 Too Many Requests`**: You are over the limit of your tier. Wait, then retry.
 - **`500 Internal Server Error`**: An unexpected error occurred on the server (e.g., upstream National Oceanic and Atmospheric Administration (NOAA) API timeouts).
-- **`504 Gateway Timeout`**: The upstream NOAA API server is offline).
+- **`504 Gateway Timeout`**: The NOAA API server is down.
 
 ---
 
