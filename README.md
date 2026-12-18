@@ -48,7 +48,7 @@ The API provides access to standard meteorological data and severe weather track
 ### Prerequisites
 The included sample script `rest_api_noaa_client.py` requires Python 3.7+ and the following packages:
 ```bash
-pip install httpx asyncio python-json-logger
+pip install httpx
 ```
 
 ### Setup

@@ -13,6 +13,7 @@ __version__ = "0.0.5"
 # v0.0.3    Implement asynchronous retry logic in get_server_status() to address Cloud Run cold start delays.
 # v0.0.4    Do not print or log the API key.
 # v0.0.5    Document that follow_redirects=True is essential, because the weatherforensics.dev addresses answer with an HTTP 308 redirect.
+#           Install line: only httpx is needed (asyncio is built into Python; python-json-logger is not used).
 
 
 """
@@ -59,7 +60,7 @@ Endpoint                                                    HTTP Method
 """
 
 from pathlib import Path
-# pip install httpx asyncio
+# pip install httpx      (asyncio is part of Python; do not install the PyPI package of that name)
 import httpx
 import asyncio
 import sys
@@ -79,7 +80,7 @@ from datetime import datetime
 # While Cloud Run captures both print() and logger, they are often processed by different buffers.
 # Google Cloud Logging looks for a field named severity to categorize logs (Blue for Info, Orange for Warning, Red for Error). The python-json-logger uses levelname by default.
 
-# Install with: pip install python-json-logger
+# This script uses the logging module of Python, so no package is needed for the log lines.
 import logging
 import re
 
