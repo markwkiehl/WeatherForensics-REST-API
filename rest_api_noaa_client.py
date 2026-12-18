@@ -6,12 +6,13 @@
 
 # Define the script version in terms of Semantic Versioning (SemVer)
 # when Git or other versioning systems are not employed.
-__version__ = "0.0.4"
+__version__ = "0.0.5"
 # v0.0.0    Release 2 February 2026 (rest_api_client.py)
 # v0.0.1    Importing content from mcp_fastapi_noaa_client.py v0.2.2
 # v0.0.2    Implement Google API Gateway
-# v0.0.3    Implement asynchronous retry logic in get_server_status() to address Cloud Run cold start delays. 
+# v0.0.3    Implement asynchronous retry logic in get_server_status() to address Cloud Run cold start delays.
 # v0.0.4    Do not print or log the API key.
+# v0.0.5    Document that follow_redirects=True is essential, because the weatherforensics.dev addresses answer with an HTTP 308 redirect.
 
 
 """
@@ -23,6 +24,22 @@ Find BASE_URL and API_KEY and edit if you are a subscriber, othwise the script i
 Website:  WeatherForensics.dev
 
 GitHub:  https://github.com/markwkiehl/WeatherForensics-REST-API
+
+
+ESSENTIAL - THE REDIRECT:
+
+The weatherforensics.dev addresses answer with an HTTP 308 redirect to the current server.
+Your program MUST follow the redirect and send the same POST request again.
+With httpx you MUST set follow_redirects=True, because httpx does not follow redirects by default.
+Without it, httpx returns the 308 answer ("Redirecting to ...") and no weather data.
+This script sets it in main(): httpx.AsyncClient(..., follow_redirects=True). Do not remove it.
+
+Other programs (tested 18 December 2026):
+    Python requests, Node.js fetch      follow the redirect by default.
+    curl                                needs --location (or -L).
+    Windows PowerShell 5.1              Invoke-RestMethod does not follow it. Use curl.exe --location,
+                                        or read the Location header of the 308 answer and send the request there.
+See "Connection Notes: Redirects" at https://weatherforensics.dev/api.html
 
 
 WeatherForensics Server Endpoints:
@@ -524,6 +541,8 @@ async def run_get_noaa_swdi_nx3structure_impact_to_location(client: httpx.AsyncC
 
 async def main():
     # Initialize the client once to enable connection pooling
+    # follow_redirects=True is ESSENTIAL. The weatherforensics.dev addresses answer with an HTTP 308 redirect,
+    # and httpx does not follow redirects by default. Without it you get "Redirecting to ..." and no weather data.
     async with httpx.AsyncClient(timeout=360.0, params={"key": API_KEY}, follow_redirects=True) as client:
         # Pass the shared client to all functions
 

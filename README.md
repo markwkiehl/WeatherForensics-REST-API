@@ -67,12 +67,14 @@ python rest_api_noaa_client.py
 
 ### Connection Notes: Redirects
 
-The weatherforensics.dev API addresses answer with a redirect (HTTP 308) to the current server. Your program must follow redirects. Tested December 12, 2026:
+**Essential:** the weatherforensics.dev API addresses answer with an HTTP 308 redirect to the current server. Your program must follow the redirect and send the same `POST` request again. A program that does not follow it gets the answer "Redirecting to ..." and no weather data. Tested December 18, 2026:
 
+- **Python httpx:** set `follow_redirects=True`. httpx does not follow redirects by default. The sample script `rest_api_noaa_client.py` sets it. Keep it.
+- **Python requests** and **Node.js fetch:** follow the redirect by default. No setting is needed.
 - **cURL:** add `--location` (or `-L`).
-- **Python httpx:** set `follow_redirects=True`. The sample script does this.
-- **Python requests** and **Node.js fetch** follow the redirect by default.
-- **Windows PowerShell 5.1:** `Invoke-RestMethod` does not follow this redirect. Use `curl.exe --location`.
+- **Windows PowerShell 5.1:** `Invoke-RestMethod` does not follow the redirect. Use `curl.exe --location`, or read the `Location` header of the 308 answer and send the request to that address. Both are in the examples below.
+- **PowerShell 7** and **Postman:** not tested by WeatherForensics. In Postman, keep the request setting **Automatically follow redirects** turned on.
+- A key in `?key=` (Pro and Enterprise) stays in the address through the redirect.
 
 ---
 
@@ -116,7 +118,9 @@ Each running copy of the server counts on its own, and its count starts again wh
 The first request can time out while the server starts. Then try it again.
 
 Redirect: the weatherforensics.dev addresses answer with HTTP 308. Follow the redirect and
-send the same POST body again (httpx: follow_redirects=True, curl: --location).
+send the same POST body again (httpx: follow_redirects=True is essential, curl: --location).
+Python requests and Node.js fetch follow it by default. Windows PowerShell 5.1 Invoke-RestMethod
+does not follow it: use curl.exe --location.
 
 API description (OpenAPI): https://weatherforensics.dev/api/free/openapi.json
 
@@ -169,7 +173,72 @@ curl --location 'https://weatherforensics.dev/api/free/api/noaa_ncei_monthly_wea
 }'
 ```
 
-**Postman**
+**cURL in Windows PowerShell**: use `curl.exe`. The plain word `curl` in Windows PowerShell 5.1 is another command.
+```powershell
+$body = '{"latitude":40.4407,"longitude":-76.12267,"local_datetime_iso":"2025-07-10T00:00:00"}'
+$body | curl.exe --location --silent --header "Content-Type: application/json" --data "@-" "https://weatherforensics.dev/api/free/api/noaa_ncei_monthly_weather"
+```
+
+**Python httpx** (`pip install httpx`):
+```python
+import httpx
+
+url = "https://weatherforensics.dev/api/free/api/noaa_ncei_monthly_weather"
+body = {"latitude": 40.4407, "longitude": -76.12267, "local_datetime_iso": "2025-07-10T00:00:00"}
+
+# follow_redirects=True is essential: the address answers with HTTP 308, and httpx does not follow it by default.
+response = httpx.post(url, json=body, follow_redirects=True, timeout=60)
+response.raise_for_status()
+print(response.status_code)
+print(response.json()["weather_summary"][:200])
+```
+
+**Python requests** (`pip install requests`):
+```python
+import requests
+
+url = "https://weatherforensics.dev/api/free/api/noaa_ncei_monthly_weather"
+body = {"latitude": 40.4407, "longitude": -76.12267, "local_datetime_iso": "2025-07-10T00:00:00"}
+
+# requests follows the HTTP 308 redirect by default.
+response = requests.post(url, json=body, timeout=60)
+response.raise_for_status()
+print(response.status_code)
+print(response.json()["weather_summary"][:200])
+```
+
+**Node.js fetch** (Node.js 18 or newer; save the file as `example.mjs`):
+```javascript
+const url = "https://weatherforensics.dev/api/free/api/noaa_ncei_monthly_weather";
+const body = { latitude: 40.4407, longitude: -76.12267, local_datetime_iso: "2025-07-10T00:00:00" };
+
+// fetch follows the HTTP 308 redirect by default (redirect: "follow").
+const response = await fetch(url, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const data = await response.json();
+console.log(response.status);
+console.log(data.weather_summary.slice(0, 200));
+```
+
+**Windows PowerShell 5.1** (`Invoke-RestMethod`, with the redirect handled in the script):
+```powershell
+$url  = 'https://weatherforensics.dev/api/free/api/noaa_ncei_monthly_weather'
+$body = '{"latitude":40.4407,"longitude":-76.12267,"local_datetime_iso":"2025-07-10T00:00:00"}'
+
+# Windows PowerShell 5.1 does not follow the HTTP 308 redirect. Read the new address from the redirect, then send the same request there.
+$first = Invoke-WebRequest -Uri $url -Method Post -ContentType 'application/json' -Body $body -MaximumRedirection 0 -UseBasicParsing
+if ($first.StatusCode -eq 308) { $url = $first.Headers['Location'] }
+$response = Invoke-RestMethod -Uri $url -Method Post -ContentType 'application/json' -Body $body
+$response.weather_summary.Substring(0, 200)
+```
+
+**Pro and Enterprise:** in every example above, use `https://weatherforensics.dev/api/pro/api/noaa_ncei_monthly_weather?key=<your key>` (Enterprise: your gateway address). Read the key from an environment variable. Do not write it into code that you share.
+
+**Postman** (not tested by WeatherForensics; keep the request setting **Automatically follow redirects** turned on)
 ```bash
 postman request POST 'https://weatherforensics.dev/api/free/api/noaa_ncei_monthly_weather' \
   --header 'Content-Type: application/json' \
